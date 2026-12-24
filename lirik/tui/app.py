@@ -40,6 +40,7 @@ class LirikApp(App[None]):
     #track { text-style: bold; color: $text; }
     #meta { color: $text-muted; }
     #progress { height: 1; padding: 0 2; color: $text-muted; }
+    #queue { height: 1; padding: 0 2; color: $accent; }
     LyricView { padding: 1 2; }
     .lyric-line {
         padding: 0 1;
@@ -68,6 +69,8 @@ class LirikApp(App[None]):
         Binding("right_square_bracket", "nudge_fwd", "Nudge+"),
         Binding("r", "reset_offset", "Reset"),
         Binding("s", "search", "Cari lagu"),
+        Binding("a", "queue_add", "Antrian+"),
+        Binding("n", "next_track", "Next"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -88,6 +91,9 @@ class LirikApp(App[None]):
         self.state = PlaybackState()
         self._error: str | None = None
         self._mounted = False
+        self.queue: list[dict] = []
+        self._search_mode = 'play'
+        self._loading = False
 
     # -- layout --------------------------------------------------------
 
@@ -97,6 +103,7 @@ class LirikApp(App[None]):
             yield Static(str(self.track), id="track")
         yield Static("", id="meta")
         yield Static("", id="progress")
+        yield Static("", id="queue")
         yield LyricView(self.lyrics.lines, id="lyrics")
         yield Static("", id="status")
         yield Footer()
@@ -134,6 +141,9 @@ class LirikApp(App[None]):
                 self.state = self._player.state()
             except LirikError as exc:
                 self._error = str(exc)
+        if self.state.ended and self.queue and not self._loading:
+            self.action_next_track()
+            return
         position = max(0.0, self.state.position + self.offset)
         index = index_at(self.lyrics.lines, position)
         if index != self.index:
@@ -227,13 +237,46 @@ class LirikApp(App[None]):
         self.offset = 0.0
 
     def action_search(self) -> None:
+        self._search_mode = 'play'
         from .search import SearchScreen
         self.push_screen(SearchScreen(), callback=self._picked)
+
+    def action_queue_add(self) -> None:
+        self._search_mode = 'queue'
+        from .search import SearchScreen
+        self.push_screen(SearchScreen(), callback=self._picked)
+
+    def action_next_track(self) -> None:
+        if not self.queue:
+            self.query_one("#queue", Static).update("Antrian kosong — tekan a buat nambah lagu")
+            return
+        item = self.queue.pop(0)
+        self._render_queue()
+        self._loading = True
+        self.query_one("#status", Static).update("Lagu berikutnya… download audio")
+        self._load(item)
+
+    def _render_queue(self) -> None:
+        if not self.queue:
+            text = ""
+        else:
+            names = " → ".join(f"{i.get('trackName')} — {i.get('artistName')}" for i in self.queue[:3])
+            extra = f" (+{len(self.queue)-3} lagi)" if len(self.queue) > 3 else ""
+            text = f"⏭ Antrian ({len(self.queue)}): {names}{extra}"
+        try:
+            self.query_one("#queue", Static).update(text)
+        except Exception:
+            pass
 
     def _picked(self, item) -> None:
         if not item:
             return
+        if self._search_mode == 'queue' and self.lyrics.lines:
+            self.queue.append(item)
+            self._render_queue()
+            return
         self._error = None
+        self._loading = True
         self.query_one("#status", Static).update("Menyiapkan lagu… download audio dari YouTube")
         self._load(item)
 
@@ -250,6 +293,7 @@ class LirikApp(App[None]):
         self.app.call_from_thread(self._start, track, lyrics, audio, error)
 
     def _start(self, track, lyrics, audio, error) -> None:
+        self._loading = False
         self.track, self.lyrics, self.audio = track, lyrics, audio
         self.index = -1
         self.offset = 0.0

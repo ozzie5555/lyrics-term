@@ -13,6 +13,10 @@ panah atas/bawah, Enter lagi. Lirik + musik jalan bareng, tanpa iklan.
 | Tombol | Fungsi |
 |---|---|
 | `s` | cari lagu lain |
+| `a` | tambah lagu ke antrian |
+| `n` | lagu berikutnya (skip) |
+| `a` | tambah ke antrian (otomatis lanjut pas lagu habis) |
+| `n` | lagu berikutnya |
 | `space` | pause / lanjut |
 | `←` / `→` | mundur / maju 5 detik |
 | `+` / `-` | volume |

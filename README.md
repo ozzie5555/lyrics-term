@@ -42,6 +42,8 @@ python3 -m venv .venv
 
 | Tombol | Fungsi |
 |---|---|
+| `a` | tambah ke antrian (otomatis lanjut pas lagu habis) |
+| `n` | lagu berikutnya |
 | `space` | pause / lanjut |
 | `←` / `→` | mundur / maju 5 detik |
 | `+` / `-` | volume |
