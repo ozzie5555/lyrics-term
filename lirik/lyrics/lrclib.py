@@ -10,8 +10,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from .errors import LyricsNotFound, NetworkError
-from .models import Track
+from ..errors import LyricsNotFound, NetworkError
+from ..models import Track
 
 BASE = "https://lrclib.net/api"
 USER_AGENT = "lirik-tui/0.1 (https://github.com/lrclib/lrclib)"
@@ -99,3 +99,11 @@ def track_from_item(item: dict[str, Any]) -> Track:
         artist=str(item.get("artistName") or ""),
         duration=float(item["duration"]) if item.get("duration") else None,
     )
+
+
+def search_query(query: str, *, limit: int = 20) -> list[dict[str, Any]]:
+    """Free-text search for the TUI search screen."""
+    data = _get("search", {"q": query})
+    if not isinstance(data, list):
+        return []
+    return [r for r in data if isinstance(r, dict)][:limit]
