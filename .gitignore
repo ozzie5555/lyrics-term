@@ -1,0 +1,20 @@
+# GitHub opsi: whitelist. Workspace ini berisi banyak proyek lain,
+# jadi abaikan semuanya dulu lalu izinkan hanya folder tool ini.
+/*
+
+!/.gitignore
+!/README.md
+!/lirik.py
+!/lirik/
+
+# --- Jangan pernah di-commit ---
+__pycache__/
+*.py[cod]
+.venv*/
+*.egg-info/
+.pytest_cache/
+.DS_Store
+*.mp3
+*.wav
+*.flac
+*.m4a
