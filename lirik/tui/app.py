@@ -202,6 +202,8 @@ class LirikApp(App[None]):
             self.action_vol_up(); event.stop()
         elif event.character in ("-", "_"):
             self.action_vol_down(); event.stop()
+        elif event.character == "r":
+            self.action_reset_offset(); event.stop()
 
     def action_toggle_pause(self) -> None:
         if self._player:
@@ -234,7 +236,13 @@ class LirikApp(App[None]):
         self.offset = round(self.offset + NUDGE_STEP, 2)
 
     def action_reset_offset(self) -> None:
+        # Reset = offset nol + lagu balik ke awal
         self.offset = 0.0
+        self.index = -1
+        if self._player:
+            self._player.seek(0, relative=False)
+            self.state.position = 0.0
+        self._tick()
 
     def action_search(self) -> None:
         self._search_mode = 'play'
